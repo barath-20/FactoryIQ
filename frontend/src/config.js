@@ -1,4 +1,3 @@
-```javascript
 const config = {
     API_URL: process.env.REACT_APP_API_URL || 'http://localhost:8000',
     get WS_URL() {
@@ -7,4 +6,3 @@ const config = {
 };
 
 export default config;
-```
