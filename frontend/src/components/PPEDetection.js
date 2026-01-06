@@ -1,12 +1,13 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
-import { 
-  FaVideo, FaImage, FaCamera, FaPlay, FaPause, FaStop, 
-  FaUpload, FaHardHat, FaShieldAlt, FaEye, FaHands, 
+import {
+  FaVideo, FaImage, FaCamera, FaPlay, FaPause, FaStop,
+  FaUpload, FaHardHat, FaShieldAlt, FaEye, FaHands,
   FaShoePrints, FaExclamationTriangle, FaCheckCircle,
   FaSpinner, FaDownload, FaTimes
 } from 'react-icons/fa';
+import config from '../config';
 
 const PPEDetection = () => {
   const [activeTab, setActiveTab] = useState('video');
@@ -18,19 +19,19 @@ const PPEDetection = () => {
   const [maxResolution, setMaxResolution] = useState(640);
   const [fastMode, setFastMode] = useState(true);
   const [showAdvancedSettings, setShowAdvancedSettings] = useState(false);
-  
+
   // Video detection states
   const [videoFile, setVideoFile] = useState(null);
   const [annotatedVideoPath, setAnnotatedVideoPath] = useState(null);
   const [annotatedSrc, setAnnotatedSrc] = useState('');
   const [showAnnotated, setShowAnnotated] = useState(false);
   const videoRef = useRef(null);
-  
+
   // Image detection states
   const [imageFile, setImageFile] = useState(null);
   const [annotatedImage, setAnnotatedImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
-  
+
   // Stream detection states
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamResults, setStreamResults] = useState(null);
@@ -82,7 +83,7 @@ const PPEDetection = () => {
       formData.append('video', videoFile);
       formData.append('confidence', confidence.toString());
       formData.append('save_annotated', 'true');
-      
+
       // Add performance optimization parameters
       if (fastMode) {
         formData.append('frame_skip', frameSkip.toString());
@@ -90,7 +91,7 @@ const PPEDetection = () => {
         formData.append('max_frames', '600'); // Limit to ~20 seconds
       }
 
-      const response = await axios.post('http://localhost:8000/detect-ppe', formData, {
+      const response = await axios.post(`${config.API_URL}/detect-ppe`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         timeout: 300000
       });
@@ -113,10 +114,10 @@ const PPEDetection = () => {
     const buildUrl = () => {
       let base = annotatedVideoPath;
       if (base.startsWith('/outputs/')) {
-        base = `http://localhost:8000${base}`;
+        base = `${config.API_URL}${base}`;
       } else if (base.startsWith('outputs/')) {
         const fname = base.split('/').pop();
-        base = `http://localhost:8000/outputs/${fname}`;
+        base = `${config.API_URL}/outputs/${fname}`;
       }
       const ts = Date.now();
       return `${base}${base.includes('?') ? '&' : '?'}t=${ts}`;
@@ -124,11 +125,11 @@ const PPEDetection = () => {
     const url = buildUrl();
     console.log('🎬 Setting video URL:', url);
     setAnnotatedSrc(url);
-    
+
     // Add error handling for video loading
     if (videoRef.current) {
       const video = videoRef.current;
-      
+
       const handleLoadStart = () => console.log('📹 Video load started');
       const handleCanPlay = () => console.log('✅ Video can play');
       const handleError = (e) => {
@@ -136,14 +137,14 @@ const PPEDetection = () => {
         console.error('Video error details:', video.error);
       };
       const handleLoadedData = () => console.log('📊 Video data loaded');
-      
+
       video.addEventListener('loadstart', handleLoadStart);
       video.addEventListener('canplay', handleCanPlay);
       video.addEventListener('error', handleError);
       video.addEventListener('loadeddata', handleLoadedData);
-      
+
       video.load();
-      
+
       // Cleanup listeners
       return () => {
         video.removeEventListener('loadstart', handleLoadStart);
@@ -162,7 +163,7 @@ const PPEDetection = () => {
       setAnnotatedImage(null);
       setResults(null);
       setError(null);
-      
+
       // Create preview
       const reader = new FileReader();
       reader.onload = (e) => setImagePreview(e.target.result);
@@ -181,7 +182,7 @@ const PPEDetection = () => {
       formData.append('image', imageFile);
       formData.append('confidence', confidence.toString());
 
-      const response = await axios.post('http://localhost:8000/detect-ppe-image', formData, {
+      const response = await axios.post(`${config.API_URL}/detect-ppe-image`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         timeout: 60000
       });
@@ -198,7 +199,7 @@ const PPEDetection = () => {
   // Stream Detection Functions
   const startStream = async () => {
     if (isStreaming) return;
-    
+
     // Ensure we're on the stream tab and canvas is available
     if (activeTab !== 'stream') {
       setError('Please switch to the Stream tab to start streaming');
@@ -206,17 +207,17 @@ const PPEDetection = () => {
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { width: 640, height: 480 } 
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: 640, height: 480 }
       });
-      
+
       streamRef.current = stream;
       videoStreamRef.current.srcObject = stream;
-      
+
       // Setup WebSocket connection
-      const ws = new WebSocket('ws://localhost:8000/ws/ppe-stream');
+      const ws = new WebSocket(`${config.WS_URL}/ws/ppe-stream`);
       setWsConnection(ws);
-      
+
       ws.onopen = () => {
         setIsStreaming(true);
         setError(null);
@@ -256,7 +257,7 @@ const PPEDetection = () => {
         };
         captureFrame();
       };
-      
+
       ws.onmessage = (event) => {
         const data = JSON.parse(event.data);
         if (data.success) {
@@ -293,16 +294,16 @@ const PPEDetection = () => {
           setError(data.error);
         }
       };
-      
+
       ws.onclose = () => {
         setIsStreaming(false);
         console.log('WebSocket disconnected');
       };
-      
+
       ws.onerror = () => {
         setError('WebSocket error');
       };
-      
+
     } catch (error) {
       setError('Failed to access camera: ' + error.message);
     }
@@ -313,16 +314,16 @@ const PPEDetection = () => {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
     }
-    
+
     if (wsConnection) {
-      try { wsConnection.close(); } catch {}
+      try { wsConnection.close(); } catch { }
       setWsConnection(null);
     }
     if (streamTimerRef.current) {
       clearTimeout(streamTimerRef.current);
       streamTimerRef.current = null;
     }
-    
+
     setIsStreaming(false);
     setStreamResults(null);
   };
@@ -346,7 +347,7 @@ const PPEDetection = () => {
       {/* Video Upload */}
       <div className="glass-morphism rounded-xl p-6 border border-cyber-blue/30">
         <h3 className="text-xl font-semibold text-cyber-blue mb-4">Video Upload</h3>
-        
+
         <div className="space-y-4">
           <div className="flex items-center space-x-4">
             <label className="flex-1">
@@ -402,7 +403,7 @@ const PPEDetection = () => {
                 />
                 <span className="text-sm text-cyber-green">⚡ Fast Mode (3-5x faster processing)</span>
               </label>
-              
+
               {/* Advanced Settings Toggle */}
               <button
                 type="button"
@@ -422,7 +423,7 @@ const PPEDetection = () => {
                 <h4 className="text-sm font-medium text-gray-300 border-b border-gray-600 pb-2">
                   Advanced Performance Settings
                 </h4>
-                
+
                 {fastMode && (
                   <>
                     {/* Frame Skip */}
@@ -460,13 +461,13 @@ const PPEDetection = () => {
                         <option value={1080}>1080p (Slow)</option>
                       </select>
                     </div>
-                    
+
                     <div className="text-xs text-cyber-blue bg-cyber-blue/10 p-2 rounded">
                       💡 These settings fine-tune the balance between processing speed and accuracy
                     </div>
                   </>
                 )}
-                
+
                 {!fastMode && (
                   <div className="text-sm text-gray-400 italic">
                     Enable Fast Mode to access advanced performance settings
@@ -500,28 +501,26 @@ const PPEDetection = () => {
       {videoFile && (
         <div className="glass-morphism rounded-xl p-6 border border-cyber-blue/30">
           <h3 className="text-xl font-semibold text-cyber-blue mb-4">Video Preview</h3>
-          
+
           <div className="relative">
             {/* Video Toggle Buttons */}
             {annotatedVideoPath && (
               <div className="mb-4 flex space-x-2 justify-center">
                 <button
                   onClick={() => setShowAnnotated(false)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${
-                    !showAnnotated 
-                      ? 'bg-cyber-blue text-dark-bg shadow-lg shadow-cyber-blue/50' 
-                      : 'bg-dark-bg/60 text-gray-300 hover:bg-dark-bg/80 border border-gray-600'
-                  }`}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${!showAnnotated
+                    ? 'bg-cyber-blue text-dark-bg shadow-lg shadow-cyber-blue/50'
+                    : 'bg-dark-bg/60 text-gray-300 hover:bg-dark-bg/80 border border-gray-600'
+                    }`}
                 >
                   📹 Original Video
                 </button>
                 <button
                   onClick={() => setShowAnnotated(true)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${
-                    showAnnotated 
-                      ? 'bg-cyber-green text-dark-bg shadow-lg shadow-cyber-green/50' 
-                      : 'bg-dark-bg/60 text-gray-300 hover:bg-dark-bg/80 border border-gray-600'
-                  }`}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${showAnnotated
+                    ? 'bg-cyber-green text-dark-bg shadow-lg shadow-cyber-green/50'
+                    : 'bg-dark-bg/60 text-gray-300 hover:bg-dark-bg/80 border border-gray-600'
+                    }`}
                 >
                   🎯 With PPE Detection
                 </button>
@@ -535,8 +534,8 @@ const PPEDetection = () => {
               className="w-full h-96 rounded-lg bg-gray-900 border-2 border-cyber-blue/50"
               style={{ minHeight: '400px', maxHeight: '500px' }}
             >
-              <source 
-                src={showAnnotated && annotatedVideoPath ? annotatedSrc : (videoFile ? URL.createObjectURL(videoFile) : '')} 
+              <source
+                src={showAnnotated && annotatedVideoPath ? annotatedSrc : (videoFile ? URL.createObjectURL(videoFile) : '')}
                 type="video/mp4"
               />
               Your browser does not support the video tag.
@@ -562,7 +561,7 @@ const PPEDetection = () => {
       {/* Image Upload */}
       <div className="glass-morphism rounded-xl p-6 border border-cyber-blue/30">
         <h3 className="text-xl font-semibold text-cyber-blue mb-4">Image Upload</h3>
-        
+
         <div className="space-y-4">
           <div className="flex items-center space-x-4">
             <label className="flex-1">
@@ -629,7 +628,7 @@ const PPEDetection = () => {
       {(imagePreview || annotatedImage) && (
         <div className="glass-morphism rounded-xl p-6 border border-cyber-blue/30">
           <h3 className="text-xl font-semibold text-cyber-blue mb-4">Image Analysis</h3>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Original Image */}
             {imagePreview && (
@@ -665,7 +664,7 @@ const PPEDetection = () => {
       {/* Stream Controls */}
       <div className="glass-morphism rounded-xl p-6 border border-cyber-blue/30">
         <h3 className="text-xl font-semibold text-cyber-blue mb-4">Live Camera Stream</h3>
-        
+
         <div className="space-y-4">
           <div className="flex space-x-4">
             <button
@@ -676,7 +675,7 @@ const PPEDetection = () => {
               <FaPlay />
               <span>Start Live Detection</span>
             </button>
-            
+
             <button
               onClick={stopStream}
               disabled={!isStreaming}
@@ -706,7 +705,7 @@ const PPEDetection = () => {
       {/* Stream Display */}
       <div className="glass-morphism rounded-xl p-6 border border-cyber-blue/30">
         <h3 className="text-xl font-semibold text-cyber-blue mb-4">Live Feed</h3>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Camera Feed */}
           <div>
@@ -766,7 +765,7 @@ const PPEDetection = () => {
         <h3 className="text-xl font-semibold text-cyber-blue mb-4">
           {isStream ? 'Live Detection Results' : 'Detection Results'}
         </h3>
-        
+
         {/* Compliance Summary - Most Important */}
         {currentResults.compliance_metrics && (
           <div className="bg-gradient-to-r from-cyber-blue/10 to-cyber-green/10 p-4 rounded-lg border border-cyber-blue/30 mb-6">
@@ -801,18 +800,18 @@ const PPEDetection = () => {
             {ppeClasses.map((ppeClass) => {
               const count = currentResults.counts?.[ppeClass.name] || 0;
               const Icon = ppeClass.icon;
-              
+
               // Only show if count > 0 to reduce clutter
               if (count === 0 && !isStream) return null;
-              
+
               return (
                 <div
                   key={ppeClass.name}
                   className="bg-dark-bg/30 p-3 rounded-lg border border-gray-600"
                 >
                   <div className="flex items-center space-x-2">
-                    <Icon 
-                      className="text-lg" 
+                    <Icon
+                      className="text-lg"
                       style={{ color: ppeClass.color }}
                     />
                     <div>
@@ -886,11 +885,10 @@ const PPEDetection = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center space-x-2 px-6 py-3 rounded-lg font-medium transition-all duration-300 ${
-                activeTab === tab.id
-                  ? 'bg-cyber-blue text-dark-bg shadow-lg shadow-cyber-blue/50'
-                  : 'bg-dark-bg/60 text-gray-300 hover:bg-dark-bg/80 border border-gray-600'
-              }`}
+              className={`flex items-center space-x-2 px-6 py-3 rounded-lg font-medium transition-all duration-300 ${activeTab === tab.id
+                ? 'bg-cyber-blue text-dark-bg shadow-lg shadow-cyber-blue/50'
+                : 'bg-dark-bg/60 text-gray-300 hover:bg-dark-bg/80 border border-gray-600'
+                }`}
             >
               <Icon />
               <span>{tab.label}</span>

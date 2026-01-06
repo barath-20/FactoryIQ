@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import config from '../config';
 
 const DetectionHistory = () => {
   const [history, setHistory] = useState([]);
@@ -17,8 +18,8 @@ const DetectionHistory = () => {
 
       // Fetch both history and statistics
       const [historyResponse, statsResponse] = await Promise.all([
-        axios.get('http://localhost:8000/detection-history?limit=20'),
-        axios.get('http://localhost:8000/detection-statistics')
+        axios.get(`${config.API_URL}/detection-history?limit=20`),
+        axios.get(`${config.API_URL}/detection-statistics`)
       ]);
 
       setHistory(historyResponse.data.results || []);

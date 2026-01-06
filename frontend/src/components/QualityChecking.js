@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-toastify';
 import { FaUpload, FaPlay, FaCheckCircle, FaTimesCircle, FaEye, FaServer, FaWifi, FaCamera } from 'react-icons/fa';
 import axios from 'axios';
+import config from '../config';
 import VideoAnalyzer from './VideoAnalyzer';
 
 const QualityChecking = () => {
@@ -14,7 +15,7 @@ const QualityChecking = () => {
   ]);
 
   const [backendStatus, setBackendStatus] = useState('checking'); // 'checking', 'online', 'offline'
-  
+
   // Performance settings - Optimized for speed
   const [confidence, setConfidence] = useState(0.08);
   const [frameSkip, setFrameSkip] = useState(3); // More aggressive frame skipping
@@ -29,7 +30,7 @@ const QualityChecking = () => {
 
   const checkBackendHealth = async () => {
     try {
-      const response = await axios.get('http://localhost:8000/health', { timeout: 5000 });
+      const response = await axios.get(`${config.API_URL}/health`, { timeout: 5000 });
       if (response.status === 200) {
         setBackendStatus('online');
         if (response.data.roboflow_configured) {
@@ -81,7 +82,7 @@ const QualityChecking = () => {
       formData.append('output_path', `outputs/camera_${cameraId}_annotated.mp4`);
       formData.append('confidence', confidence.toString());
       formData.append('iou', '0.5');
-      
+
       // Add performance optimization parameters
       if (fastMode) {
         formData.append('frame_skip', frameSkip.toString());
@@ -97,7 +98,7 @@ const QualityChecking = () => {
       const modeText = fastMode ? `⚡ Fast Mode (${frameSkip}x skip, ${maxResolution}p)` : '🔍 Standard Mode';
       toast.info(`${modeText} - Analyzing video from ${camera.name}...`);
 
-      const response = await axios.post('http://localhost:8000/detect', formData, {
+      const response = await axios.post(`${config.API_URL}/detect`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },

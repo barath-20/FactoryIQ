@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
+import config from '../config';
 
 const VideoAnalyzer = ({ videoFile, onDetectionResults, isProcessing, setIsProcessing }) => {
   const videoRef = useRef(null);
@@ -151,7 +152,7 @@ const VideoAnalyzer = ({ videoFile, onDetectionResults, isProcessing, setIsProce
     // First test backend connectivity
     try {
       console.log('🔌 Testing backend connection first...');
-      const healthCheck = await axios.get('http://localhost:8000/health', { timeout: 5000 });
+      const healthCheck = await axios.get(`${config.API_URL}/health`, { timeout: 5000 });
       console.log('✅ Backend health check passed:', healthCheck.data);
     } catch (healthError) {
       console.error('❌ Backend health check failed:', healthError);
@@ -180,7 +181,7 @@ const VideoAnalyzer = ({ videoFile, onDetectionResults, isProcessing, setIsProce
         )
       });
 
-      const response = await axios.post('http://localhost:8000/detect', formData, {
+      const response = await axios.post(`${config.API_URL}/detect`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         },
@@ -307,8 +308,8 @@ const VideoAnalyzer = ({ videoFile, onDetectionResults, isProcessing, setIsProce
             <button
               onClick={() => setShowBoundingBoxes(false)}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${!showBoundingBoxes
-                  ? 'bg-cyber-blue text-dark-bg shadow-lg shadow-cyber-blue/50'
-                  : 'bg-dark-bg/60 text-gray-300 hover:bg-dark-bg/80 border border-gray-600'
+                ? 'bg-cyber-blue text-dark-bg shadow-lg shadow-cyber-blue/50'
+                : 'bg-dark-bg/60 text-gray-300 hover:bg-dark-bg/80 border border-gray-600'
                 }`}
             >
               📹 Original Video
@@ -316,8 +317,8 @@ const VideoAnalyzer = ({ videoFile, onDetectionResults, isProcessing, setIsProce
             <button
               onClick={() => setShowBoundingBoxes(true)}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${showBoundingBoxes
-                  ? 'bg-cyber-green text-dark-bg shadow-lg shadow-cyber-green/50'
-                  : 'bg-dark-bg/60 text-gray-300 hover:bg-dark-bg/80 border border-gray-600'
+                ? 'bg-cyber-green text-dark-bg shadow-lg shadow-cyber-green/50'
+                : 'bg-dark-bg/60 text-gray-300 hover:bg-dark-bg/80 border border-gray-600'
                 }`}
             >
               🎯 Live Bounding Boxes

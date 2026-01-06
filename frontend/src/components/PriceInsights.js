@@ -21,6 +21,7 @@ import {
   FaGear,
   FaChartLine,
 } from "react-icons/fa6";
+import config from '../config';
 
 const PriceInsights = () => {
   // Controls mapped to backend
@@ -96,7 +97,7 @@ const PriceInsights = () => {
     setIsLoading(true);
     setError(null);
     try {
-      let endpoint = 'http://localhost:8000/price/run';
+      let endpoint = `${config.API_URL}/price/run`;
       let requestBody = {
         forecast_horizon: horizon,
         safety_stock: safetyStock,
@@ -107,7 +108,7 @@ const PriceInsights = () => {
 
       // Use multivariate endpoint if enabled
       if (useMultivariate) {
-        endpoint = 'http://localhost:8000/price/multivariate';
+        endpoint = `${config.API_URL}/price/multivariate`;
         requestBody = {
           forecast_horizon: horizon,
           model_type: modelType,
@@ -495,7 +496,7 @@ const PriceInsights = () => {
           <h3 className="text-xl font-semibold text-cyan-400 mb-4">Multi-Variate Forecasting Dashboard</h3>
           <div className="w-full h-[600px] rounded-lg overflow-hidden border border-cyan-400/20">
             <iframe
-              src={`http://localhost:8000${multivariateHtml}`}
+              src={`${config.API_URL}${multivariateHtml}`}
               className="w-full h-full"
               title="Multi-Variate Forecasting Dashboard"
               style={{ border: 'none' }}
@@ -571,7 +572,7 @@ const PriceInsights = () => {
               <h3 className="text-xl font-semibold text-cyan-400 mb-4">Interactive Demand Forecast</h3>
               <div className="w-full h-96 rounded-lg overflow-hidden border border-cyan-400/20">
                 <iframe
-                  src={`http://localhost:8000${demandHtml}`}
+                  src={`${config.API_URL}${demandHtml}`}
                   className="w-full h-full"
                   title="Demand Forecast Chart"
                   style={{ border: 'none' }}
@@ -591,7 +592,7 @@ const PriceInsights = () => {
               <h3 className="text-xl font-semibold text-cyan-400 mb-4">Interactive Price Forecast</h3>
               <div className="w-full h-96 rounded-lg overflow-hidden border border-cyan-400/20">
                 <iframe
-                  src={`http://localhost:8000${priceHtml}`}
+                  src={`${config.API_URL}${priceHtml}`}
                   className="w-full h-full"
                   title="Price Forecast Chart"
                   style={{ border: 'none' }}
@@ -676,7 +677,7 @@ const PriceInsights = () => {
             <div className="mt-3 sm:mt-0">
               <a
                 className="inline-flex items-center px-4 py-2 bg-cyan-400/20 border border-cyan-400/50 rounded-lg text-cyan-400 hover:bg-cyan-400/30 transition-colors text-sm font-medium"
-                href={`http://localhost:8000${recCsv}`}
+                href={`${config.API_URL}${recCsv}`}
                 target="_blank"
                 rel="noreferrer"
               >

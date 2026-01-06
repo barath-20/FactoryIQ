@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaPaperPlane, FaRobot, FaUser, FaCog, FaChartBar, FaExclamationTriangle, FaBolt } from 'react-icons/fa';
 import axios from 'axios';
+import config from '../config';
 
 const AIChatbot = () => {
   const [messages, setMessages] = useState([
@@ -52,8 +53,8 @@ const AIChatbot = () => {
   const fetchRealQualityData = async (message = '') => {
     try {
       // Fetch real statistics from backend
-      const statsResponse = await axios.get('http://localhost:8000/detection-statistics');
-      const historyResponse = await axios.get('http://localhost:8000/detection-history?limit=5');
+      const statsResponse = await axios.get(`${config.API_URL}/detection-statistics`);
+      const historyResponse = await axios.get(`${config.API_URL}/detection-history?limit=5`);
 
       if (statsResponse.data.success && historyResponse.data.success) {
         const stats = statsResponse.data.statistics;
@@ -116,7 +117,7 @@ const AIChatbot = () => {
   const getAIResponse = async (message) => {
     try {
       // Call the real RAG backend with GPT-3.5 turbo and Qdrant
-      const response = await axios.post('http://localhost:8000/rag-chat', {
+      const response = await axios.post(`${config.API_URL}/rag-chat`, {
         query: message
       });
 
